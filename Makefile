@@ -12,14 +12,17 @@ ISO = kernel.iso
 
 all: $(KERNEL)
 
-$(KERNEL): boot.o kernel.o
-	$(LD) $(LDFLAGS) -o $(KERNEL) boot.o kernel.o
+$(KERNEL): boot.o kernel.o network.o
+	$(LD) $(LDFLAGS) -o $(KERNEL) boot.o kernel.o network.o
 
 boot.o: boot.asm
 	$(ASM) $(ASMFLAGS) -o boot.o boot.asm
 
-kernel.o: kernel.c
+kernel.o: kernel.c network.h
 	$(CC) $(CFLAGS) -c -o kernel.o kernel.c
+
+network.o: network.c network.h
+	$(CC) $(CFLAGS) -c -o network.o network.c
 
 iso: $(KERNEL)
 	mkdir -p iso/boot/grub
@@ -36,6 +39,11 @@ iso: $(KERNEL)
 
 run: $(KERNEL)
 	qemu-system-i386 -kernel $(KERNEL)
+
+run-net: $(KERNEL)
+	qemu-system-i386 -kernel $(KERNEL) \
+		-netdev user,id=net0 \
+		-device e1000,netdev=net0
 
 run-iso: iso
 	qemu-system-i386 -cdrom $(ISO)
